@@ -81,6 +81,60 @@ def test_graph_trims_history_sent_to_llm() -> None:
     assert model.seen == [3 + 2]
 
 
+def test_graph_rejects_unsafe_query_before_tool_runs() -> None:
+    responses = [
+        AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "mongodb_query",
+                    "args": {"query": 'db.movies.aggregate([{"$out": "copy"}])'},
+                    "id": TOOL_CALL_ID,
+                }
+            ],
+        ),
+        AIMessage(content="I cannot write to the database."),
+    ]
+    app = build_graph(
+        FakeChatModel(responses=responses),
+        tools=[FakeTool(name="mongodb_query")],
+    )
+
+    result = app.invoke({"messages": [HumanMessage(content="copy the collection")]})
+    tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
+
+    assert tool_messages
+    assert "rejected" in str(tool_messages[0].content).lower()
+
+
+def test_graph_passes_validated_query_to_tool() -> None:
+    responses = [
+        AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "mongodb_query",
+                    "args": {
+                        "query": 'db.movies.aggregate([{"$match": {"year": 2010}}])'
+                    },
+                    "id": TOOL_CALL_ID,
+                }
+            ],
+        ),
+        AIMessage(content="done"),
+    ]
+    app = build_graph(
+        FakeChatModel(responses=responses),
+        tools=[FakeTool(name="mongodb_query")],
+    )
+
+    result = app.invoke({"messages": [HumanMessage(content="2010 movies")]})
+    tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
+
+    assert tool_messages
+    assert "$limit" in str(tool_messages[0].content)
+
+
 def test_is_tool_call_detects_tool_requests() -> None:
     assert is_tool_call(
         AIMessage(

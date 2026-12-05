@@ -22,6 +22,10 @@ from langgraph.prebuilt import tools_condition
 
 from app.agent.prompt import build_prompt
 from app.agent.state import GraphState
+from skill.mongodb_query_assistant.scripts.validate_query import (
+    QueryRejected,
+    validate_query,
+)
 
 
 def build_graph(
@@ -70,8 +74,20 @@ def build_graph(
         result: list[BaseMessage] = []
         last_message = state["messages"][-1]
         for tool_call in last_message.tool_calls:
+            args = dict(tool_call["args"])
+            if tool_call["name"] == "mongodb_query" and "query" in args:
+                try:
+                    args["query"] = validate_query(args["query"])
+                except QueryRejected as exc:
+                    result.append(
+                        ToolMessage(
+                            content=f"Query rejected by the safety validator: {exc}",
+                            tool_call_id=tool_call["id"],
+                        )
+                    )
+                    continue
             tool = tool_map[tool_call["name"]]
-            observation = tool.invoke(tool_call["args"])
+            observation = tool.invoke(args)
             result.append(
                 ToolMessage(
                     content=observation, tool_call_id=tool_call["id"]

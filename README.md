@@ -150,7 +150,10 @@ app/
   db/
     connection.py      Mongo client, toolkit, checkpointer helpers
 scripts/
+  build_skill.py       Zip the skill package for the marketplace
   seed_local_mongo.py  Populate local MongoDB with demo data
+skill/
+  mongodb_query_assistant/  Marketplace-ready SKILL.md package + validator
 tests/                 Mocked pytest suite + fakes
 tutorials/             Original course notebooks (reference)
 docs/ARCHITECTURE.md   Deep dive into design decisions
@@ -168,11 +171,26 @@ docs/ARCHITECTURE.md   Deep dive into design decisions
 | `TOP_K`           | `5`             | Rows the agent reasons over            |
 | `APP_PASSWORD`    | *(unset)*       | Optional password gate for the app     |
 
+## Marketplace skill
+
+[`skill/mongodb_query_assistant/`](skill/mongodb_query_assistant/) is a
+standalone `SKILL.md` package for the
+[Agensi](https://www.agensi.io) marketplace (and any agent that loads skills).
+It reuses the same read-only validator as the app, so every query it produces is
+checked for writes and JavaScript before it runs.
+
+Build the upload ZIP:
+
+```bash
+python scripts/build_skill.py   # -> dist/mongodb_query_assistant.zip
+```
+
 ## Roadmap ideas
 
 - Semantic cache / vector memory for frequently asked questions.
 - Evaluation harness replaying real agent trajectories from checkpoints.
-- Read-only enforcement on `mongodb_query` (separate DB user) for safety.
+- Server-side query timeouts via `maxTimeMS` (the validator caps result size,
+  not duration).
 - Streaming token-by-token answers via `stream_mode="messages"`.
 
 ## License
