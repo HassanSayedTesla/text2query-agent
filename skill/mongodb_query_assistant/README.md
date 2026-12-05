@@ -53,4 +53,4 @@ Accepted queries print `{"ok": true, "query": "..."}`. Rejected queries print
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE.md](LICENSE.md).
