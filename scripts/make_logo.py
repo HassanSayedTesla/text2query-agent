@@ -38,7 +38,13 @@ def main():
 
     # Disk separators (lower half arcs)
     for y in (870, 1090):
-        draw.arc([cx - rx, y - ry, cx + rx, y + ry], start=0, end=180, fill=(10, 122, 85, 255), width=18)
+        draw.arc(
+            [cx - rx, y - ry, cx + rx, y + ry],
+            start=0,
+            end=180,
+            fill=(10, 122, 85, 255),
+            width=18,
+        )
 
     # Magnifying glass
     mx, my, mr = 1470, 1350, 215
